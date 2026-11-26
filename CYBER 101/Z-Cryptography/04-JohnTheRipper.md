@@ -231,3 +231,369 @@ It is used to securely connect to and control another computer over a network.
 ssh user@MACHINE_IP
 ```
 
+
+
+# John the Ripper – Basic Hash Cracking
+
+## 1. Introduction
+
+There are multiple ways to use John the Ripper to crack simple hashes. In this task, we learn different methods of cracking hashes using John the Ripper.
+
+The main methods are:
+
+1. Automatic Cracking
+2. Identifying Hashes
+3. Format-Specific Cracking
+
+---
+
+## 2. John Basic Syntax
+
+The basic syntax of John the Ripper commands is:
+
+```bash
+john [options] [file path]
+```
+
+### Explanation
+
+- **john:** Invokes the John the Ripper program.
+- **[options]:** Specifies the options you want to use.
+- **[file path]:** The file containing the hash you are trying to crack.
+
+If the file is in the same directory where you are currently working, you do not need to provide the complete path. You can simply enter the filename.
+
+### Example
+
+```bash
+john hash1.txt
+```
+
+Here, John attempts to crack the hashes stored inside `hash1.txt`.
+
+---
+
+## 3. Automatic Cracking
+
+John has built-in features to detect the type of hash being provided and select appropriate rules and formats to crack it.
+
+However, automatic detection is not always reliable.
+
+If you cannot identify the hash type, you can try automatic cracking.
+
+### Syntax
+
+```bash
+john --wordlist=[path to wordlist] [path to file]
+```
+
+### Explanation
+
+- **john:** Runs John the Ripper.
+- **--wordlist=:** Specifies that John should use wordlist mode.
+- **[path to wordlist]:** Location of the wordlist file.
+- **[path to file]:** Location of the file containing the hash.
+
+### Example
+
+```bash
+john --wordlist=/usr/share/wordlists/rockyou.txt hash_to_crack.txt
+```
+
+### What happens?
+
+1. John reads the hash from the file.
+2. John reads password candidates from `rockyou.txt`.
+3. It tries each password candidate.
+4. It hashes the candidate and compares it with the target hash.
+5. If a match is found, John displays the cracked password.
+
+**Note:** Hash cracking is password guessing and verification, not decryption.
+
+---
+
+## 4. Identifying Hashes
+
+Sometimes, John cannot automatically recognise the hash format correctly.
+
+In that situation, we can use another tool to identify the possible hash type.
+
+One such tool is **hash-identifier**.
+
+### What is hash-identifier?
+
+- It is a Python-based tool.
+- It helps identify possible hash formats.
+- It provides a list of probable hash types.
+- It helps us decide which format to try with John.
+
+### Step 1: Download hash-identifier
+
+```bash
+wget https://gitlab.com/kalilinux/packages/hash-identifier/-/raw/kali/master/hash-id.py
+```
+
+**Explanation:**
+
+- `wget`: Downloads a file from the internet.
+- The URL: Location of the Python file.
+- `hash-id.py`: The downloaded Python script.
+
+### Step 2: Run the tool
+
+```bash
+python3 hash-id.py
+```
+
+**Explanation:**
+
+- `python3`: Runs a Python 3 program.
+- `hash-id.py`: The Python script that identifies hashes.
+
+After launching the tool, enter the hash you want to identify.
+
+### Example Output
+
+```text
+HASH: 2e728dd31fb5949bc39cac5a9f066498
+
+Possible Hashs:
+[+] MD5
+[+] Domain Cached Credentials - MD4(MD4(($pass)).(strtolower($username)))
+```
+
+This output suggests two possible hash types:
+
+1. MD5
+2. Domain Cached Credentials
+
+**Important:** Hash-identifier gives possible formats, not guaranteed results. You may need to test more than one format.
+
+---
+
+## 5. Format-Specific Cracking
+
+After identifying the possible hash type, we can tell John exactly which format to use.
+
+### Syntax
+
+```bash
+john --format=[format] --wordlist=[path to wordlist] [path to file]
+```
+
+### Explanation
+
+- `john`: Runs John the Ripper.
+- `--format=`: Tells John which hash format to use.
+- `[format]`: The hash format.
+- `--wordlist=`: Specifies the wordlist.
+- `[path to wordlist]`: Location of the wordlist.
+- `[path to file]`: File containing the hash.
+
+### Example
+
+```bash
+john --format=raw-md5 --wordlist=/usr/share/wordlists/rockyou.txt hash_to_crack.txt
+```
+
+Here:
+
+- `--format=raw-md5`: Specifies that the hash format is Raw MD5.
+- `--wordlist=/usr/share/wordlists/rockyou.txt`: Uses the RockYou wordlist.
+- `hash_to_crack.txt`: Contains the target hash.
+
+---
+
+## 6. A Note on Formats
+
+When working with standard hash types, such as MD5, John often uses the `raw-` prefix.
+
+Examples:
+
+| Hash Type | John Format |
+|---|---|
+| MD5 | `raw-md5` |
+| SHA-1 | `raw-sha1` |
+| SHA-256 | `raw-sha256` |
+| SHA-512 | `raw-sha512` |
+
+However, this prefix does not apply to every format.
+
+For example, Whirlpool uses the format name:
+
+```bash
+whirlpool
+```
+
+### How to check supported formats?
+
+```bash
+john --list=formats
+```
+
+This command displays the formats supported by John the Ripper.
+
+To search for a specific format:
+
+```bash
+john --list=formats | grep -iF "md5"
+```
+
+### Explanation
+
+- `john --list=formats`: Lists supported formats.
+- `|`: Sends the output to the next command.
+- `grep`: Searches for specific text.
+- `-i`: Performs a case-insensitive search.
+- `-F`: Searches for the exact text as a fixed string.
+- `"md5"`: The format name being searched.
+
+For Whirlpool:
+
+```bash
+john --list=formats | grep -iF "whirlpool"
+```
+
+This checks whether Whirlpool formats are available in John.
+
+---
+
+## 7. Practical – Task 04
+
+The practical files are located at:
+
+```bash
+~/John-the-Ripper-The-Basics/Task04/
+```
+
+### Navigate to the directory
+
+```bash
+cd ~/John-the-Ripper-The-Basics/Task04/
+```
+
+### List the files
+
+```bash
+ls
+```
+
+The directory contains:
+
+```text
+hash1.txt
+hash2.txt
+hash3.txt
+hash4.txt
+```
+
+### Hash1
+
+Hash:
+
+```text
+2e728dd31fb5949bc39cac5a9f066498
+```
+
+Possible formats identified:
+
+- MD5
+- Domain Cached Credentials
+
+Cracking command:
+
+```bash
+john --format=raw-md5 --wordlist=/usr/share/wordlists/rockyou.txt hash1.txt
+```
+
+**Result:**
+
+- Hash Type: MD5
+- Cracked Password: `biscuit`
+
+### Hash2
+
+Hash:
+
+```text
+1A732667F3917C0F4AA98BB13011B9090C6F8065
+```
+
+It contains 40 hexadecimal characters. The format used successfully was Raw SHA-1.
+
+Cracking command:
+
+```bash
+john --format=raw-sha1 --wordlist=/usr/share/wordlists/rockyou.txt hash2.txt
+```
+
+**Result:**
+
+- Hash Type: SHA-1
+- Cracking: Successfully cracked.
+- Password: Check the John output using `--show`.
+
+### Hash3
+
+Identified hash type from our practical:
+
+- SHA-256
+
+John format:
+
+```text
+raw-sha256
+```
+
+Cracking command:
+
+```bash
+john --format=raw-sha256 --wordlist=/usr/share/wordlists/rockyou.txt hash3.txt
+```
+
+The cracked password must be confirmed from the terminal output.
+
+### Hash4
+
+The hash-identifier output suggested these possible formats:
+
+- SHA-512
+- Whirlpool
+- SHA-512 (HMAC)
+- Whirlpool (HMAC)
+
+These are possible suggestions, not confirmed identification.
+
+To try SHA-512:
+
+```bash
+john --format=raw-sha512 --wordlist=/usr/share/wordlists/rockyou.txt hash4.txt
+```
+
+To try Whirlpool:
+
+```bash
+john --format=whirlpool --wordlist=/usr/share/wordlists/rockyou.txt hash4.txt
+```
+
+The correct format and cracked password must be confirmed through practical results.
+
+---
+
+## 8. Displaying Cracked Passwords
+
+To display passwords already cracked by John:
+
+```bash
+john --show hash1.txt
+```
+
+For a specific format:
+
+```bash
+john --show --format=raw-md5 hash1.txt
+```
+
+`--show` displays previously cracked results stored by John in its password database (pot file).
+
+---
