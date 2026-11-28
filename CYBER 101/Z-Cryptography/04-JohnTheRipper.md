@@ -766,3 +766,146 @@ This command displays the password if John successfully cracks the hash.
 ## IMP
   Windows stores passwords in hashed form. For local Windows accounts, these password hashes are stored in the SAM database.
   Cybersecurity professionals use tools like John the Ripper during authorised security testing to check whether weak passwords can be cracked.
+
+
+
+
+
+  # John the Ripper – Task 06: Linux Password Hashes
+
+## 1. What is `/etc/shadow`?
+
+Linux stores users' password hashes in a file called `/etc/shadow`.
+
+**Simple meaning:**
+- Linux does not normally store the actual password in this file.
+- It stores a hashed version of the password.
+- Each user has a separate entry.
+- Usually, only the root user can access this file.
+
+**Remember:** `/etc/shadow` = Linux password hashes.
+
+## 2. Why do we need `/etc/passwd`?
+
+Linux has two important files:
+
+| File | What does it contain? |
+|---|---|
+| `/etc/passwd` | User information, like username and home directory |
+| `/etc/shadow` | Password hashes and password-related information |
+
+**Simple example:**
+
+Think of `/etc/passwd` as a user's information record and `/etc/shadow` as the place containing their password hash.
+
+## 3. What is Unshadow?
+
+John the Ripper needs the user information and password hash together in a suitable format.
+
+The `unshadow` tool combines information from:
+
+- `/etc/passwd`
+- `/etc/shadow`
+
+**Command:**
+
+```bash
+unshadow local_passwd local_shadow > unshadowed.txt
+```
+
+**Understand this:**
+- `unshadow` combines the two files.
+- `local_passwd` contains user information.
+- `local_shadow` contains password hashes.
+- `>` saves the combined result into `unshadowed.txt`.
+
+**Remember:** Unshadow = combines passwd and shadow information.
+
+## 4. How does John crack the password?
+
+After getting the required hash information, we can give the file to John the Ripper.
+
+John uses a wordlist such as `rockyou.txt` to try possible passwords.
+
+**Command:**
+
+```bash
+john --wordlist=/usr/share/wordlists/rockyou.txt --format=sha512crypt unshadowed.txt
+```
+
+**Understand this:**
+1. John reads the password hash.
+2. It takes a possible password from the wordlist.
+3. It hashes that password.
+4. It compares the result with the stored hash.
+5. If they match, John has found the password.
+
+John is not decrypting the hash. It is testing password guesses.
+
+## 5. What is SHA-512crypt?
+
+In the example on the website, the password hash starts with:
+
+```text
+$6$
+```
+
+This indicates the SHA-512crypt format.
+
+John the Ripper identifies this format as:
+
+```text
+sha512crypt
+```
+
+**Remember:**
+- `$6$` = SHA-512crypt indicator.
+- `sha512crypt` = John the Ripper format name.
+
+## 6. Task 06 – What are we learning practically?
+
+The task provides a file containing the root user's password hash.
+
+Our goal is to use John the Ripper to find the root password.
+
+### Main steps
+
+1. Open the Task06 folder.
+2. Check the provided hash file.
+3. Identify the hash format.
+4. Run John with the RockYou wordlist.
+5. Display the cracked password.
+
+### Commands
+
+```bash
+cd ~/Downloads/John-the-Ripper-The-Basics/Task06/
+```
+
+```bash
+ls
+```
+
+```bash
+cat etc_hashes.txt
+```
+
+If the hash uses SHA-512crypt (`$6$`), run:
+
+```bash
+john --wordlist=/usr/share/wordlists/rockyou.txt --format=sha512crypt etc_hashes.txt
+```
+
+To display the result:
+
+```bash
+john --show --format=sha512crypt etc_hashes.txt
+```
+<img width="903" height="450" alt="image" src="https://github.com/user-attachments/assets/cf31b4e5-3811-448a-9cf0-13fb2070af00" />
+
+
+
+
+## Main concept
+
+**Linux stores password hashes in `/etc/shadow`; we can combine the required account information using `unshadow` and use John the Ripper with a wordlist to attempt cracking those hashes.**
