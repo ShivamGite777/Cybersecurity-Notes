@@ -909,3 +909,368 @@ john --show --format=sha512crypt etc_hashes.txt
 ## Main concept
 
 **Linux stores password hashes in `/etc/shadow`; we can combine the required account information using `unshadow` and use John the Ripper with a wordlist to attempt cracking those hashes.**
+
+
+
+
+
+
+
+# Linux Password Files & Unshadow – Practical Notes
+
+## 1. What is the Linux Terminal?
+
+Linux terminal is a place where we type commands to communicate with the operating system.
+
+### Basic Commands
+
+| Command | Meaning |
+|---|---|
+| `pwd` | Shows current folder location |
+| `ls` | Shows files and folders |
+| `ls -l` | Shows files with permissions |
+| `cd foldername` | Opens a folder |
+| `cat filename` | Displays file content |
+| `sudo` | Runs a command with administrator privileges |
+
+Example:
+
+```bash
+pwd
+```
+
+This tells us where we are currently working.
+
+---
+
+## 2. What is `/etc/passwd`?
+
+`/etc/passwd` is a Linux file that stores user account information.
+
+It contains information such as:
+
+- Username
+- User ID (UID)
+- Group ID (GID)
+- Home directory
+- Login shell
+
+### View the file
+
+```bash
+cat /etc/passwd
+```
+
+### Example output
+
+```text
+root:x:0:0:root:/root:/bin/bash
+```
+
+### How to analyse this output?
+
+| Field | Meaning |
+|---|---|
+| `root` | Username |
+| `x` | Password information is stored separately |
+| `0` | User ID (UID) |
+| `0` | Group ID (GID) |
+| `root` | User information |
+| `/root` | Home directory |
+| `/bin/bash` | Login shell |
+
+**Remember:** `/etc/passwd` contains user account information, not the actual password.
+
+---
+
+## 3. What is `/etc/shadow`?
+
+`/etc/shadow` is a Linux file that stores users' password hashes.
+
+It also contains password-related information, such as:
+
+- Last password change
+- Password expiry information
+- Password ageing details
+
+Usually, only root or users with sufficient privileges can access it.
+
+### View the file
+
+```bash
+sudo cat /etc/shadow
+```
+
+### Example structure
+
+```text
+root:$6$salt$hashed_value:20000:0:99999:7:::
+```
+
+### How to analyse it?
+
+| Field | Meaning |
+|---|---|
+| `root` | Username |
+| `$6$...` | Password hash |
+| `20000` | Last password change information |
+| `0` | Minimum password age |
+| `99999` | Maximum password age |
+| `7` | Password expiry warning period |
+
+**Remember:** `/etc/shadow` stores password hashes, not normally readable plaintext passwords.
+
+---
+
+## 4. Difference Between `/etc/passwd` and `/etc/shadow`
+
+| `/etc/passwd` | `/etc/shadow` |
+|---|---|
+| Stores user information | Stores password hashes |
+| Contains username | Contains username |
+| Contains UID and GID | Contains password ageing information |
+| Contains home directory | Contains password hash |
+
+**Easy way to remember:**
+
+- `/etc/passwd` = Who is the user?
+- `/etc/shadow` = What is the user's password hash?
+
+---
+
+## 5. What is Unshadow?
+
+Unshadow is a tool provided with John the Ripper.
+
+Its job is to combine the required information from two files:
+
+1. `/etc/passwd`
+2. `/etc/shadow`
+
+Why do we use it?
+
+John the Ripper may need the user information and password hash together in a suitable format.
+
+### Basic Syntax
+
+```bash
+unshadow local_passwd local_shadow
+```
+
+- `unshadow` = Runs the tool.
+- `local_passwd` = File containing user information.
+- `local_shadow` = File containing password hashes.
+
+---
+
+## 6. How to Use Unshadow?
+
+First, create copies of the two files in your own practice folder.
+
+### Step 1: Create a practice folder
+
+```bash
+mkdir ~/unshadow-lab
+cd ~/unshadow-lab
+```
+
+- `mkdir` creates a folder.
+- `cd` enters that folder.
+
+### Step 2: Copy the files
+
+```bash
+sudo cp /etc/passwd local_passwd
+sudo cp /etc/shadow local_shadow
+```
+
+- `sudo` gives administrator privileges for the command.
+- `cp` copies a file.
+- `local_passwd` and `local_shadow` are our working copies.
+
+### Step 3: Check the files
+
+```bash
+ls -l
+```
+
+This displays the files and their permissions.
+
+### Step 4: Combine both files
+
+```bash
+sudo sh -c 'unshadow local_passwd local_shadow > unshadowed.txt'
+```
+
+This creates a new file called `unshadowed.txt`.
+
+**Understanding the command:**
+
+- `unshadow` combines the information.
+- `local_passwd` is the first input.
+- `local_shadow` is the second input.
+- `>` saves the output into a file.
+- `unshadowed.txt` is the output file.
+
+**Why use `sudo sh -c`?**
+
+Because the `>` redirection is also executed with administrator privileges. This avoids permission problems when writing the output file.
+
+---
+
+## 7. How to Analyse `unshadowed.txt`?
+
+After running unshadow, check the new file:
+
+```bash
+cat unshadowed.txt
+```
+
+### Example output structure
+
+```text
+root:$6$salt$hashed_value:0:0:root:/root:/bin/bash
+```
+
+Now analyse it:
+
+| Part | Meaning |
+|---|---|
+| `root` | Username |
+| `$6$...` | Password hash |
+| `0` | UID |
+| `0` | GID |
+| `root` | User information |
+| `/root` | Home directory |
+| `/bin/bash` | Login shell |
+
+### Important observation
+
+The combined file contains both:
+
+- User account information from `/etc/passwd`.
+- Password hash information from `/etc/shadow`.
+
+This is the main purpose of unshadow.
+
+---
+
+## 8. How to Identify the Hash Format?
+
+Look at the beginning of the password hash.
+
+| Prefix | Hash format |
+|---|---|
+| `$1$` | MD5-based crypt |
+| `$5$` | SHA-256 crypt |
+| `$6$` | SHA-512 crypt |
+| `$y$` | yescrypt |
+
+Example:
+
+```text
+$6$salt$hashed_value
+```
+
+The `$6$` prefix indicates SHA-512crypt.
+
+John the Ripper uses the format name:
+
+```text
+sha512crypt
+```
+
+**Important:** `sha512crypt` and `raw-sha512` are different formats.
+
+---
+
+## 9. What is John the Ripper?
+
+John the Ripper is a password-cracking tool.
+
+It uses password guesses from a wordlist and checks whether any guess matches the given hash.
+
+### What is RockYou?
+
+`rockyou.txt` is a wordlist containing commonly used passwords.
+
+John tries passwords from this list one by one.
+
+### Example command
+
+```bash
+john --wordlist=/usr/share/wordlists/rockyou.txt --format=sha512crypt unshadowed.txt
+```
+
+### Command explanation
+
+| Part | Meaning |
+|---|---|
+| `john` | Runs John the Ripper |
+| `--wordlist=` | Selects a wordlist |
+| `rockyou.txt` | Password candidate list |
+| `--format=sha512crypt` | Specifies hash format |
+| `unshadowed.txt` | Input file |
+
+### How does cracking work?
+
+1. John reads the password hash.
+2. It takes a password guess from RockYou.
+3. It calculates the hash of that guess.
+4. It compares the result with the stored hash.
+5. If they match, the password has been found.
+
+**Remember:** John does not decrypt the hash. It tests password guesses.
+
+To display results:
+
+```bash
+john --show --format=sha512crypt unshadowed.txt
+```
+
+---
+
+## 10. When Should We Use Unshadow?
+
+| Files available | What should we do? |
+|---|---|
+| Only `local_passwd` | Cannot combine yet |
+| Only `local_shadow` | Cannot combine yet |
+| Both passwd and shadow files | Use `unshadow` |
+| Already prepared combined file | Usually no need to run unshadow again |
+
+**Example:**
+
+If TryHackMe gives you only `etc_hashes.txt`, check its contents first. It may already contain the prepared hash data. Do not assume that it needs unshadowing.
+
+---
+
+## 11. Complete Practical Workflow
+
+```text
+Step 1: Read /etc/passwd
+        |
+        v
+Step 2: Read /etc/shadow
+        |
+        v
+Step 3: Make copies of both files
+        |
+        v
+Step 4: Run unshadow
+        |
+        v
+Step 5: Create unshadowed.txt
+        |
+        v
+Step 6: Analyse the combined file
+        |
+        v
+Step 7: Identify the hash format
+        |
+        v
+Step 8: Use John with a wordlist
+        |
+        v
+Step 9: Check the cracking result
+```
