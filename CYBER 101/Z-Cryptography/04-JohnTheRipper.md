@@ -1274,3 +1274,181 @@ Step 8: Use John with a wordlist
         v
 Step 9: Check the cracking result
 ```
+
+
+
+
+
+# Task 07 – Single Crack Mode (John the Ripper)
+
+## 1. Introduction to Single Crack Mode
+
+Single Crack Mode is a password-cracking mode in John the Ripper.
+
+- In Wordlist Mode, John uses an existing wordlist to guess passwords.
+- In Single Crack Mode, John uses information provided in the username to generate possible password guesses.
+- It makes guesses by changing letters, numbers and symbols in the username.
+
+**Example:**
+
+If the username is `Markus`, John may generate guesses such as:
+
+- Markus1
+- Markus2
+- Markus3
+- MArkus
+- MARkus
+- Markus!
+- Markus$
+- Markus*
+
+## 2. Word Mangling
+
+Word Mangling means modifying an existing word to create new possible password guesses.
+
+- John builds a dictionary based on the information provided to it.
+- It uses mangling rules to modify the starting word.
+- It creates possible password guesses based on relevant information about the target.
+- It helps identify weak passwords that are related to usernames or service information.
+
+**Example:**
+
+Original word: `Markus`
+
+Modified words: `Markus1`, `MARKUS`, `Markus!`
+
+## 3. GECOS
+
+GECOS stands for **General Electric Comprehensive Operating System**.
+
+- John supports GECOS field information in UNIX/Linux for word mangling.
+- In Linux, `/etc/passwd` stores user account information.
+- The fields in `/etc/passwd` are separated by colons (`:`).
+- The fifth field is called the GECOS field.
+- It contains general user information such as full name, office number and phone number.
+- John can use information such as the user's full name and home directory name to add possible words to its wordlist when cracking `/etc/shadow` hashes with Single Crack Mode.
+
+### Fields in /etc/passwd
+
+| Field | Information |
+|---|---|
+| 1 | Username |
+| 2 | Password placeholder |
+| 3 | User ID (UID) |
+| 4 | Group ID (GID) |
+| 5 | GECOS information |
+| 6 | Home directory |
+| 7 | Login shell |
+
+## 4. Single Crack Mode Syntax
+
+**Syntax:**
+
+`john --single --format=[format] [path to file]`
+
+**Example:**
+
+`john --single --format=raw-sha256 hashes.txt`
+
+### Command Explanation
+
+- `john` – Runs John the Ripper.
+- `--single` – Enables Single Crack Mode.
+- `--format=[format]` – Specifies the hash format.
+- `[path to file]` – Specifies the input hash file.
+
+## 5. File Format in Single Crack Mode
+
+In Single Crack Mode, the input file must contain the username before the hash.
+
+This allows John to understand which username information it should use to generate possible password guesses.
+
+**Before:**
+
+`1efee03cdcb96d90ad48ccc7b8666033`
+
+**After:**
+
+`mike:1efee03cdcb96d90ad48ccc7b8666033`
+
+- `mike` – Username
+- `:` – Separates username and hash.
+- Remaining value – Password hash.
+
+**Important:** The required format is:
+
+`username:hash`
+
+## 6. Practical – Task 07
+
+**Objective:** Crack the given hash using Single Crack Mode, assuming the username is `Joker`.
+
+**Location:** `~/John-the-Ripper-The-Basics/Task07/`
+
+### Step 1: Navigate to the Task07 directory
+
+`cd ~/Downloads/John-the-Ripper-The-Basics/Task07`
+
+- `cd` changes the current directory.
+
+### Step 2: List the files
+
+`ls`
+
+- Displays the files in the current directory.
+- The hash file is `hash07.txt`.
+
+### Step 3: View the hash
+
+`cat hash07.txt`
+
+- Displays the contents of the hash file.
+- The file contains the hash value.
+
+### Step 4: Create a new file
+
+`nano joker_single.txt`
+
+- Nano is a command-line text editor in Linux.
+- It is similar to Notepad in Windows.
+- It is used to create and edit text files.
+
+Write the following format inside Nano:
+
+`Joker:YOUR_HASH`
+
+Replace `YOUR_HASH` with the actual hash from `hash07.txt`.
+
+### Step 5: Save the file
+
+1. Press `Ctrl + O` to save.
+2. Press `Enter` to confirm the filename.
+3. Press `Ctrl + X` to exit Nano.
+
+### Step 6: Verify the file
+
+`cat joker_single.txt`
+
+- Checks whether the username and hash are saved correctly.
+- The file should contain `Joker:hash`.
+
+### Step 7: Run Single Crack Mode
+
+`john --single --format=raw-md5 joker_single.txt`
+
+**Explanation:**
+
+- `john` – Runs John the Ripper.
+- `--single` – Enables Single Crack Mode.
+- `--format=raw-md5` – Specifies the MD5 hash format.
+- `joker_single.txt` – Input file containing the username and hash.
+
+John uses the username `Joker` to generate possible password guesses and tests them against the given hash.
+
+### Step 8: Display the result
+
+`john --show --format=raw-md5 joker_single.txt`
+
+- Displays passwords cracked by John.
+- If the password is successfully cracked, the result will show the username and password.
+
