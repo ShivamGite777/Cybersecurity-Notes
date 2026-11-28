@@ -1452,3 +1452,4 @@ John uses the username `Joker` to generate possible password guesses and tests t
 - Displays passwords cracked by John.
 - If the password is successfully cracked, the result will show the username and password.
 
+
