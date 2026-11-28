@@ -597,3 +597,172 @@ john --show --format=raw-md5 hash1.txt
 `--show` displays previously cracked results stored by John in its password database (pot file).
 
 ---
+
+
+
+
+
+
+# John the Ripper – Task 05: NTHash / NTLM
+
+## 1. Introduction – Authentication Hashes
+
+Now that we understand the basic syntax and usage of John the Ripper, we will move on to cracking more complicated hashes.
+
+### What are Authentication Hashes?
+
+Authentication hashes are hashed versions of passwords stored by operating systems.
+
+- Operating systems store passwords in hashed form.
+- These hashes are used for authentication.
+- Sometimes, these hashes can be cracked using brute-force or wordlist methods.
+- To obtain these hashes, we often need to be a privileged user.
+
+---
+
+## 2. NTHash / NTLM
+
+**NTHash** is the hash format used by modern Windows operating systems to store user and service passwords.
+
+It is also commonly referred to as **NTLM**.
+
+NTLM references the previous version of Windows password hashing known as LM (LAN Manager).
+
+### Important Terms
+
+- **NTHash:** Hash format used to store Windows user and service passwords.
+- **NTLM:** Commonly used name associated with Windows authentication.
+- **LM:** Older Windows password-hashing format.
+
+---
+
+## 3. History of NT
+
+- NT originally stood for **New Technology**.
+- It was first used with Windows NT.
+- It identified products that were not built from the MS-DOS operating system.
+- Eventually, the NT line became Microsoft's standard operating system type.
+- Later, the NT name was dropped from product names but continued to appear in some Microsoft technologies.
+
+---
+
+## 4. SAM – Security Account Manager
+
+In Windows, **SAM (Security Account Manager)** is used to store user account information.
+
+It includes:
+
+1. Usernames
+2. Hashed passwords
+
+### How can we acquire NTHash / NTLM hashes?
+
+According to the material, there are different methods:
+
+**1. SAM Database**
+
+Dumping the SAM database from a Windows machine can provide NTHash / NTLM hashes.
+
+**2. Mimikatz**
+
+Mimikatz is a tool that can be used to obtain credentials and hashes.
+
+**3. NTDS.dit**
+
+`NTDS.dit` is the Active Directory database file. It can also be used to acquire NTHash / NTLM hashes.
+
+---
+
+## 5. Pass the Hash Attack
+
+Sometimes, cracking the hash is not necessary to continue privilege escalation.
+
+An attacker may use a technique called **Pass the Hash**.
+
+### What is Pass the Hash?
+
+Pass the Hash is an attack technique where an attacker uses a stolen password hash instead of knowing the original plaintext password.
+
+### Important Points
+
+- It may allow authentication without cracking the password.
+- It uses the stolen password hash.
+- Password cracking can still be useful when an organisation has a weak password policy.
+
+### Password Cracking vs Pass the Hash
+
+| Password Cracking | Pass the Hash |
+|---|---|
+| Attempts to find the original password | Uses a stolen hash for authentication |
+| Tries password candidates | Does not require recovering the plaintext password |
+
+---
+<img width="765" height="337" alt="image" src="https://github.com/user-attachments/assets/6b556dfe-df37-468e-8942-a87b15b524ad" />
+
+
+## 6. Practical – Cracking NTLM Hash
+
+Now we will use the techniques learned in the previous task to crack an NTLM hash.
+
+### Given File
+
+```text
+ntlm.txt
+```
+
+### File Location
+
+```bash
+~/John-the-Ripper-The-Basics/Task05/
+```
+
+### Step 1: Navigate to Task05
+
+```bash
+cd ~/John-the-Ripper-The-Basics/Task05/
+```
+
+### Step 2: List the files
+
+```bash
+ls
+```
+
+This command displays the files available in the Task05 directory.
+
+### Step 3: Identify the hash format
+
+The given hash is an NTLM hash.
+
+For John the Ripper, the required format is:
+
+```text
+NT
+```
+
+### Step 4: Crack the hash
+
+```bash
+john --format=NT --wordlist=/usr/share/wordlists/rockyou.txt ntlm.txt
+```
+
+### Command Explanation
+
+- `john`: Runs John the Ripper.
+- `--format=NT`: Specifies the NT hash format.
+- `--wordlist=`: Specifies wordlist mode.
+- `/usr/share/wordlists/rockyou.txt`: Location of the RockYou wordlist.
+- `ntlm.txt`: File containing the hash.
+
+### Step 5: Display the cracked password
+
+```bash
+john --show --format=NT ntlm.txt
+```
+
+This command displays the password if John successfully cracks the hash.
+
+---
+## IMP
+  Windows stores passwords in hashed form. For local Windows accounts, these password hashes are stored in the SAM database.
+  Cybersecurity professionals use tools like John the Ripper during authorised security testing to check whether weak passwords can be cracked.
