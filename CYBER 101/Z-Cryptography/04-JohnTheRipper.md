@@ -1648,3 +1648,495 @@ Answer: `--rule=THMRules`
 | Uses username and available user information. | Uses user-defined password patterns. |
 | Generates guesses using username-related information. | Generates guesses by modifying existing wordlist words. |
 | Uses `--single`. | Uses `--rule`. |
+
+
+
+# Task 08 – Custom Rules Practical (John the Ripper)
+
+## 1. Objective
+
+To create and use a custom password-mangling rule in John the Ripper to generate password guesses and crack a sample MD5 hash.
+
+**Tools Used:**
+
+- Kali Linux
+- John the Ripper
+- Nano Text Editor
+- MD5 Hashing (`md5sum`)
+
+**Practical Folder:** `~/custom-rule-lab`
+
+---
+
+## 2. Create a Practice Directory
+
+**Command:**
+
+```bash
+mkdir ~/custom-rule-lab
+```
+
+**Meaning:**
+
+- `mkdir` = Make Directory.
+- Creates a new directory named `custom-rule-lab`.
+
+Enter the directory:
+
+```bash
+cd ~/custom-rule-lab
+```
+
+Check the current location:
+
+```bash
+pwd
+```
+
+---
+
+## 3. Create a Wordlist
+
+**Command:**
+
+```bash
+nano words.txt
+```
+
+Add the following words:
+
+```text
+password
+welcome
+kali
+security
+hacker
+polopassword
+```
+
+Save the file:
+
+1. Press `Ctrl + O`.
+2. Press `Enter`.
+3. Press `Ctrl + X`.
+
+**Meaning:**
+
+- `nano` = Linux command-line text editor.
+- `words.txt` = Our custom wordlist.
+- John uses these words to generate password guesses.
+
+Verify the wordlist:
+
+```bash
+cat words.txt
+```
+
+---
+
+## 4. Create a Custom Rule
+
+**Command:**
+
+```bash
+nano myrules.conf
+```
+
+Add the following rule:
+
+```text
+[List.Rules:PoloPassword]
+cAz"[0-9][!£$%@]"
+```
+
+Save the file using `Ctrl + O` → `Enter` → `Ctrl + X`.
+
+### Custom Rule Explanation
+
+| Part                        | Meaning                       |
+| --------------------------- | ----------------------------- |
+| `[List.Rules:PoloPassword]` | Defines the custom rule name  |
+| `c`                         | Capitalises the first letter  |
+| `Az`                        | Appends characters to the end |
+| `[0-9]`                     | Numbers from 0 to 9           |
+| `[!£$%@]`                   | Listed symbols                |
+
+**Example:**
+
+Original word:
+
+`polopassword`
+
+Generated password example:
+
+`Polopassword2!`
+
+The rule generates different combinations using the specified character sets.
+
+---
+
+## 5. Test the Custom Rule
+
+**Command:**
+
+```bash
+john --wordlist=words.txt --rules=PoloPassword --config=myrules.conf --stdout
+```
+
+### Command Explanation
+
+| Part                    | Meaning                             |
+| ----------------------- | ----------------------------------- |
+| `john`                  | Runs John the Ripper                |
+| `--wordlist=words.txt`  | Uses our custom wordlist            |
+| `--rules=PoloPassword`  | Applies our custom rule             |
+| `--config=myrules.conf` | Loads our custom configuration      |
+| `--stdout`              | Displays generated password guesses |
+
+**Expected examples:**
+
+```text
+Password1!
+Welcome1!
+Kali1!
+Polopassword1!
+Polopassword2!
+```
+
+**Important:** `--stdout` only displays generated guesses. It does not crack any hashes.
+
+---
+
+## 6. Generate a Sample MD5 Hash
+
+For our controlled practical, we selected the sample password:
+
+`Polopassword2!`
+
+**Command:**
+
+```bash
+printf '%s' 'Polopassword2!' | md5sum
+```
+
+### Command Explanation
+
+| Part               | Meaning                |                                                  |
+| ------------------ | ---------------------- | ------------------------------------------------ |
+| `printf`           | Outputs the given text |                                                  |
+| `%s`               | Represents a string    |                                                  |
+| `'Polopassword2!'` | Sample password        |                                                  |
+| \`                 | \`                     | Pipe operator; passes output to the next command |
+| `md5sum`           | Generates an MD5 hash  |                                                  |
+
+**Output:**
+
+```text
+d4ee9c34877e170cab9be46fbe29b988  -
+```
+
+The `-` indicates that the input came from standard input. It is not part of the hash.
+
+We copied only the hash value.
+
+---
+
+## 7. Create the Hash File
+
+**Command:**
+
+```bash
+nano hashes.txt
+```
+
+Paste the generated hash:
+
+```text
+d4ee9c34877e170cab9be46fbe29b988
+```
+
+Save the file:
+
+1. `Ctrl + O`
+2. `Enter`
+3. `Ctrl + X`
+
+Verify the file:
+
+```bash
+cat hashes.txt
+```
+
+**Meaning:**
+
+- `hashes.txt` contains the sample MD5 hash.
+- John will use this file as the target hash input.
+
+---
+
+## 8. Actual Password Cracking Using Custom Rules
+
+**Command:**
+
+```bash
+john --format=Raw-MD5 --wordlist=words.txt --rules=PoloPassword --config=myrules.conf hashes.txt
+```
+
+### Command Explanation
+
+| Command                 | Meaning                             |
+| ----------------------- | ----------------------------------- |
+| `john`                  | Runs John the Ripper                |
+| `--format=Raw-MD5`      | Specifies the MD5 hash format       |
+| `--wordlist=words.txt`  | Uses our wordlist                   |
+| `--rules=PoloPassword`  | Applies the custom rule             |
+| `--config=myrules.conf` | Loads the custom rule configuration |
+| `hashes.txt`            | Contains the target hash            |
+
+### What happened internally?
+
+1. John reads the words from `words.txt`.
+2. It applies the `PoloPassword` custom rule.
+3. It generates modified password guesses.
+4. It calculates hashes of the generated guesses.
+5. It compares them with the original MD5 hash.
+6. When a matching guess is found, the password is cracked.
+
+---
+
+## 9. Display the Cracked Password
+
+**Command:**
+
+```bash
+john --show --format=Raw-MD5 hashes.txt
+```
+
+**Meaning:**
+
+- `john --show` = Displays previously cracked passwords.
+- `--format=Raw-MD5` = Specifies the hash format.
+- `hashes.txt` = Target hash file.
+
+**Successful Result:**
+
+```text
+Polopassword2!
+```
+
+### Practical Result
+
+| Detail                   | Value                              |
+| ------------------------ | ---------------------------------- |
+| Original sample password | `Polopassword2!`                   |
+| Hash format              | Raw-MD5                            |
+| MD5 hash                 | `d4ee9c34877e170cab9be46fbe29b988` |
+| Wordlist                 | `words.txt`                        |
+| Custom rule              | `PoloPassword`                     |
+| Configuration file       | `myrules.conf`                     |
+| Result                   | Successfully cracked               |
+
+---
+
+
+# Task 09 – Cracking Password-Protected ZIP Files | John the Ripper
+
+## 1. Objective
+
+In this task, we learn how to crack password-protected ZIP files using John the Ripper.
+
+John cannot directly use a ZIP file as its input. First, we use a tool called `zip2john` to extract the password hash information from the ZIP file. Then we give that information to John for password cracking.
+
+## 2. What is Zip2John?
+
+`zip2john` is a tool included in the John the Ripper suite.
+
+**Purpose:** It extracts password hash information from a password-protected ZIP file and converts it into a format that John the Ripper can understand.
+
+### Syntax
+
+```bash
+zip2john [options] [zip file] > [output file]
+```
+
+### Example
+
+```bash
+zip2john zipfile.zip > zip_hash.txt
+```
+
+### Command Explanation
+
+| Part | Meaning |
+|---|---|
+| `zip2john` | Extracts hash information from the ZIP file |
+| `zipfile.zip` | Input ZIP file |
+| `>` | Redirects command output into a file |
+| `zip_hash.txt` | Output file containing hash information |
+
+**Important:** The `>` symbol saves the output into a file instead of displaying all of it in the terminal.
+
+## 3. Cracking ZIP Password Using John
+
+After extracting the hash information, we can provide the output file to John the Ripper.
+
+### Syntax
+
+```bash
+john --wordlist=/usr/share/wordlists/rockyou.txt zip_hash.txt
+```
+
+### Command Explanation
+
+| Part | Meaning |
+|---|---|
+| `john` | Starts John the Ripper |
+| `--wordlist` | Specifies the wordlist |
+| `/usr/share/wordlists/rockyou.txt` | Path of the RockYou wordlist |
+| `zip_hash.txt` | Extracted ZIP hash information |
+
+John tests possible passwords from the wordlist against the ZIP password hash.
+
+If the correct password is present in the wordlist, John can recover it.
+
+## 4. Practical – TryHackMe Task 09
+
+### Step 1: Navigate to the Task 09 directory
+
+```bash
+cd ~/Downloads/John-the-Ripper-The-Basics/Task09
+```
+
+This command opens the Task09 folder.
+
+### Step 2: Extract hash information from the ZIP file
+
+Our ZIP file name was `secure.zip`.
+
+```bash
+zip2john secure.zip > zip-hash.txt
+```
+
+**What happened?**
+
+- `secure.zip` was processed by zip2john.
+- Password hash information was extracted.
+- The output was saved in `zip-hash.txt`.
+
+The terminal displayed information similar to:
+
+```text
+secure.zip/zippy/flag.txt
+PKZIP Encr: 2b chk
+```
+
+This indicated that zip2john had processed the ZIP file and found encrypted content.
+
+**Note:** At this stage, the password was not cracked. Only the hash information was extracted.
+
+### Step 3: Crack the ZIP password
+
+```bash
+john --wordlist=/usr/share/wordlists/rockyou.txt zip-hash.txt
+```
+
+**What happened?**
+
+- John read the extracted hash information.
+- It tested password candidates from RockYou.
+- It successfully recovered the password.
+
+### Practical Result
+
+```text
+Recovered Password: pass123
+```
+
+<badge color="success">Password successfully cracked</badge>
+
+## 5. How to View the Flag Inside the ZIP File
+
+After recovering the password, we can access the ZIP contents.
+
+There are two methods.
+
+### Method 1: Extract the ZIP file
+
+```bash
+unzip secure.zip
+```
+
+Enter the recovered password when prompted:
+
+```text
+pass123
+```
+
+This extracts the files from the ZIP archive.
+
+Now read the flag file:
+
+```bash
+cat zippy/flag.txt
+```
+
+**Explanation:**
+
+- `unzip secure.zip` → Extracts the ZIP contents.
+- `cat zippy/flag.txt` → Displays the content of flag.txt.
+
+### Method 2: Display the file without extracting it
+
+```bash
+unzip -p secure.zip zippy/flag.txt
+```
+
+**Explanation:**
+
+- `unzip` → ZIP utility.
+- `-p` → Prints the file content to the terminal.
+- `secure.zip` → ZIP archive.
+- `zippy/flag.txt` → File inside the ZIP archive.
+
+This command displays the flag directly without extracting the file.
+
+**Note:** The actual flag value is the output displayed by this command.
+
+## 6. Complete Practical Workflow
+
+```text
+Password-Protected ZIP File
+          |
+          v
+       zip2john
+          |
+          v
+      zip-hash.txt
+          |
+          v
+   John the Ripper
+          |
+          v
+   RockYou Wordlist
+          |
+          v
+   Password Recovered
+          |
+          v
+        pass123
+          |
+          v
+   Open / Extract ZIP
+          |
+          v
+     Read flag.txt
+```
+
+## 7. Difference Between zip2john and John
+
+| zip2john | John the Ripper |
+|---|---|
+| Extracts hash information from a ZIP file | Attempts to crack the password |
+| Converts ZIP information into John-readable format | Tests password candidates |
+| Used before cracking | Used for actual cracking |
+
