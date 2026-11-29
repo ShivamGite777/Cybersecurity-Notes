@@ -2380,3 +2380,260 @@ Password-Protected RAR File
 | `unzip` | `unrar` |
 
 The main difference is the extraction tool used for obtaining hash information.
+
+
+
+
+# Task 11 – Cracking SSH Key Passwords | John the Ripper
+
+## 1. Objective
+
+In this task, we learn how to crack the password (passphrase) of an SSH private key using John the Ripper.
+
+SSH private keys are used for key-based authentication to log in to remote machines. A private key can be protected with a passphrase.
+
+In this task, we use `ssh2john` to extract hash information from the private key and then use John the Ripper to attempt to recover its passphrase.
+
+## 2. What is SSH?
+
+SSH stands for **Secure Shell**.
+
+SSH is a network protocol used to securely connect to and manage a remote computer over a network.
+
+Example:
+
+A user can connect to a remote Linux server from their Kali Linux machine using SSH.
+
+There are two common SSH authentication methods:
+
+1. Password-based authentication
+2. Key-based authentication
+
+## 3. What is SSH Key-Based Authentication?
+
+SSH key-based authentication uses a pair of cryptographic keys:
+
+### Private Key – `id_rsa`
+
+- It is kept secret by the user.
+- It is used during SSH authentication.
+- It should be protected carefully.
+- It can be encrypted with a passphrase.
+
+### Public Key – `id_rsa.pub`
+
+- It is placed on the remote server.
+- It is used by the server to verify the user's authentication.
+
+| Private Key | Public Key |
+|---|---|
+| `id_rsa` | `id_rsa.pub` |
+| Kept secret | Configured on remote server |
+| Used by the client | Used by the server for verification |
+
+## 4. What is an SSH Private Key Passphrase?
+
+A passphrase is an additional password used to protect the private key.
+
+When a user tries to use a passphrase-protected private key, SSH may ask for the passphrase to unlock it.
+
+### Important Difference
+
+| SSH Login Password | SSH Private Key Passphrase |
+|---|---|
+| Used to authenticate to a remote server | Used to unlock the private key |
+| Related to the remote account | Protects the private key file |
+
+**In this task, we are recovering the private key passphrase, not the remote server's login password.**
+
+## 5. What is SSH2John?
+
+`ssh2john` is a tool included in the John the Ripper suite.
+
+**Purpose:** It converts an SSH private key (`id_rsa`) into hash information that John the Ripper can understand.
+
+### Syntax
+
+```bash
+ssh2john [id_rsa private key file] > [output file]
+```
+
+### Example
+
+```bash
+ssh2john id_rsa > id_rsa_hash.txt
+```
+
+### Command Explanation
+
+| Part | Meaning |
+|---|---|
+| `ssh2john` | Invokes the SSH conversion tool |
+| `id_rsa` | Input private key file |
+| `>` | Redirects output into a file |
+| `id_rsa_hash.txt` | Output file containing hash information |
+
+### Alternative Python Script
+
+If `ssh2john` is not directly available, Kali can use:
+
+```bash
+python /usr/share/john/ssh2john.py id_rsa > id_rsa_hash.txt
+```
+
+The TryHackMe instructions also mention the script at:
+
+```bash
+/opt/john/ssh2john.py
+```
+
+**Note:** We used the direct `ssh2john` command in our Kali practical, so Python was not required.
+
+## 6. Cracking SSH Private Key Password Using John
+
+After extracting the hash information, we give the output file to John the Ripper.
+
+### Command
+
+```bash
+john --wordlist=/usr/share/wordlists/rockyou.txt id_rsa_hash.txt
+```
+
+### Command Explanation
+
+| Part | Meaning |
+|---|---|
+| `john` | Starts John the Ripper |
+| `--wordlist` | Specifies the password wordlist |
+| `/usr/share/wordlists/rockyou.txt` | Path to the RockYou wordlist |
+| `id_rsa_hash.txt` | Extracted SSH hash information |
+
+John tests possible passphrases from the wordlist against the extracted hash.
+
+If the correct passphrase is present in the wordlist, John can recover it.
+
+## 7. Practical – TryHackMe Task 11
+
+### Step 1: Navigate to Task11 Directory
+
+```bash
+cd ~/Downloads/John-the-Ripper-The-Basics/Task11
+```
+
+This opens the Task11 directory.
+
+### Step 2: Check Available Files
+
+```bash
+ls
+```
+
+This displays the files inside the directory.
+
+We need the `id_rsa` private key file.
+
+### Step 3: Extract Hash Information
+
+We used the direct `ssh2john` command:
+
+```bash
+ssh2john id_rsa > id_rsa_hash.txt
+```
+
+**What happened?**
+
+- `ssh2john` processed the private key.
+- It extracted password verification information.
+- It saved the output in `id_rsa_hash.txt`.
+
+At this stage, the passphrase was not yet cracked.
+
+### Step 4: Crack the Passphrase
+
+```bash
+john --wordlist=/usr/share/wordlists/rockyou.txt id_rsa_hash.txt
+```
+
+John tested possible passphrases from the RockYou wordlist.
+
+### Step 5: Display the Recovered Passphrase
+
+```bash
+john --show id_rsa_hash.txt
+```
+
+This displays the previously recovered passphrase stored by John.
+
+## 8. How to View the Private Key Content
+
+To view the contents of the private key file:
+
+```bash
+cat id_rsa
+```
+
+The file usually contains a structure similar to:
+
+```text
+-----BEGIN OPENSSH PRIVATE KEY-----
+...
+-----END OPENSSH PRIVATE KEY-----
+```
+
+**Important:** `cat` only displays the key file. It does not unlock the private key.
+
+### Verify the Passphrase
+
+```bash
+ssh-keygen -y -f id_rsa
+```
+
+This command asks for the private key passphrase.
+
+Enter the recovered passphrase. If correct, it prints the corresponding public key.
+
+## 9. Complete Practical Workflow
+
+```text
+Password-Protected SSH Private Key
+              |
+              v
+            id_rsa
+              |
+              v
+           ssh2john
+              |
+              v
+        id_rsa_hash.txt
+              |
+              v
+       John the Ripper
+              |
+              v
+       RockYou Wordlist
+              |
+              v
+      Passphrase Recovered
+              |
+              v
+         john --show
+              |
+              v
+       View Recovered Result
+```
+
+## 10. ZIP vs RAR vs SSH Key Cracking
+
+| File Type | Conversion Tool | Output File |
+|---|---|---|
+| ZIP | `zip2john` | `zip-hash.txt` |
+| RAR | `rar2john` | `rar_hash.txt` |
+| SSH Private Key | `ssh2john` | `id_rsa_hash.txt` |
+
+The basic process is the same:
+
+1. Convert the protected file into John-readable hash information.
+2. Save the output in a separate file.
+3. Give the file to John.
+4. Use a wordlist to test possible passwords.
+
