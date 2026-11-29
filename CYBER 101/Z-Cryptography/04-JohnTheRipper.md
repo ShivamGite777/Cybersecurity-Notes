@@ -1453,3 +1453,198 @@ John uses the username `Joker` to generate possible password guesses and tests t
 - If the password is successfully cracked, the result will show the username and password.
 
 
+
+
+
+# Task 08 – Custom Rules (John the Ripper)
+
+## 1. What are Custom Rules?
+
+Custom Rules allow us to define our own password-mangling patterns, which John the Ripper uses to generate passwords dynamically.
+
+- We can define rules according to the password patterns used by a target.
+- John modifies existing words from a wordlist using these rules.
+- It helps generate possible passwords based on known password structures.
+- It is useful when we have information about how a target creates passwords.
+
+**Example:**
+
+Original word:
+
+`polopassword`
+
+Generated password:
+
+`Polopassword1!`
+
+## 2. Common Custom Rules
+
+Many organisations enforce password complexity to protect against dictionary attacks.
+
+A password may require at least one character from each of the following:
+
+1. Lowercase letter
+2. Uppercase letter
+3. Number
+4. Symbol
+
+**Example of a complex password:**
+
+`Polopassword1!`
+
+Password structure:
+
+- `P` – Uppercase letter
+- `olopassword` – Lowercase letters
+- `1` – Number
+- `!` – Symbol
+
+### Password Complexity Predictability
+
+- Users often follow predictable patterns while creating passwords.
+- They commonly place a capital letter at the beginning.
+- They may add a number and symbol at the end.
+- These familiar patterns are memorable and reused by users.
+- Attackers can exploit this predictability to generate password guesses dynamically from wordlists.
+
+## 3. How to Create Custom Rules
+
+Custom Rules are defined in the `john.conf` file.
+
+### Location of john.conf
+
+| Environment | File Location |
+|---|---|
+| TryHackMe AttackBox | `/opt/john/john.conf` |
+| Package manager installation or source build | `/etc/john/john.conf` |
+
+## 4. Custom Rules Syntax
+
+The first line defines the name of the custom rule.
+
+**Example:**
+
+`[List.Rules:THMRules]`
+
+- `List.Rules` – Defines a custom rule section.
+- `THMRules` – Name of the custom rule.
+- This name is used to call the rule through a John command argument.
+
+### Common Modifiers
+
+| Modifier | Meaning |
+|---|---|
+| `Az` | Appends defined characters to the end of a word. |
+| `A0` | Prepends defined characters to the beginning of a word. |
+| `c` | Capitalises the character positionally. |
+
+These modifiers can be combined to define where and how words should be modified.
+
+## 5. Character Sets
+
+Character sets are defined inside square brackets `[ ]`.
+
+| Character Set | Meaning |
+|---|---|
+| `[0-9]` | Numbers from 0 to 9 |
+| `[0]` | Only number 0 |
+| `[A-z]` | Uppercase and lowercase letters |
+| `[A-Z]` | Only uppercase letters |
+| `[a-z]` | Only lowercase letters |
+| `[a]` | Only letter a |
+| `[!£$%@]` | Symbols !, £, $, %, and @ |
+
+## 6. Complete Custom Rule Example
+
+To generate password guesses matching `Polopassword1!`, assuming `polopassword` is present in the wordlist, we can create the following rule:
+
+**Rule Name:**
+
+`[List.Rules:PoloPassword]`
+
+**Rule Definition:**
+
+`cAz"[0-9] [!£$%@]"`
+
+### Explanation
+
+| Part | Meaning |
+|---|---|
+| `c` | Capitalises the first letter. |
+| `Az` | Appends characters to the end of the word. |
+| `[0-9]` | Adds a number from 0 to 9. |
+| `[!£$%@]` | Adds one of the listed symbols. |
+
+**Example:**
+
+- Original word: `polopassword`
+- Capitalised word: `Polopassword`
+- Number and symbol appended: `Polopassword1!`
+
+## 7. Using Custom Rules
+
+We use the `--rule` flag to call a custom rule in John the Ripper.
+
+**Syntax:**
+
+`john --wordlist=[path to wordlist] --rule=RuleName [path to file]`
+
+**Example:**
+
+`john --wordlist=rockyou.txt --rule=PoloPassword hashes.txt`
+
+### Command Explanation
+
+| Command | Meaning |
+|---|---|
+| `john` | Runs John the Ripper. |
+| `--wordlist` | Specifies the wordlist to use. |
+| `rockyou.txt` | Existing password wordlist. |
+| `--rule=PoloPassword` | Calls the custom rule named PoloPassword. |
+| `hashes.txt` | File containing password hashes. |
+
+John applies the specified custom rule to words from the wordlist and generates modified password guesses.
+
+## 8. Existing Custom Rules in Jumbo John
+
+- Jumbo John already contains an extensive collection of custom rules.
+- These rules contain modifiers for many common password patterns.
+- If custom rule syntax is not working, existing rules can be checked.
+- TryHackMe suggests looking around line 678 in the configuration file.
+
+Reference: https://www.openwall.com/john/doc/RULES.shtml
+
+## 9. Important Points
+
+1. Custom Rules allow us to define our own password-mangling patterns.
+2. They exploit predictable password complexity patterns.
+3. Custom Rules are defined in `john.conf`.
+4. `Az` appends characters to the end of a word.
+5. `A0` prepends characters to the beginning of a word.
+6. `c` capitalises characters positionally.
+7. `[0-9]` represents numbers from 0 to 9.
+8. `[A-Z]` represents uppercase letters.
+9. `--rule=RuleName` is used to call a custom rule.
+10. Custom Rules modify existing wordlist words to generate new password guesses.
+
+## 10. TryHackMe Questions and Answers
+
+**Q1. What do custom rules allow us to exploit?**
+
+Answer: Password complexity predictability.
+
+**Q2. What rule would we use to add all capital letters to the end of the word?**
+
+Answer: `Az"[A-Z]"`
+
+**Q3. What flag would we use to call a custom rule called THMRules?**
+
+Answer: `--rule=THMRules`
+
+## 11. Difference Between Single Crack Mode and Custom Rules
+
+| Single Crack Mode | Custom Rules |
+|---|---|
+| Uses username and available user information. | Uses user-defined password patterns. |
+| Generates guesses using username-related information. | Generates guesses by modifying existing wordlist words. |
+| Uses `--single`. | Uses `--rule`. |
