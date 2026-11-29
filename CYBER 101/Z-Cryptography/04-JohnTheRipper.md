@@ -2140,3 +2140,243 @@ Password-Protected ZIP File
 | Converts ZIP information into John-readable format | Tests password candidates |
 | Used before cracking | Used for actual cracking |
 
+# Task – Cracking a Password-Protected RAR Archive | John the Ripper
+
+## 1. Objective
+
+In this task, we learn how to crack password-protected RAR archives using John the Ripper.
+
+RAR files are compressed archives created using WinRAR. Similar to ZIP files, RAR files can contain multiple files and folders. They can also be password-protected.
+
+John cannot directly use a RAR archive for password cracking. First, we use `rar2john` to extract the password hash information. Then we provide that information to John the Ripper.
+
+## 2. What is a RAR File?
+
+A RAR file is a compressed archive used to store multiple files and folders in a single file.
+
+Example:
+
+```text
+secure.rar
+```
+
+A RAR archive can contain:
+- Images
+- Documents
+- Text files
+- Folders
+- Other files
+
+A RAR file can also be protected with a password.
+
+### ZIP vs RAR
+
+| ZIP | RAR |
+|---|---|
+| `.zip` extension | `.rar` extension |
+| ZIP archive format | RAR archive format |
+| `zip2john` | `rar2john` |
+| Used for compression | Used for compression |
+
+## 3. What is Rar2John?
+
+`rar2john` is a tool included in the John the Ripper suite.
+
+**Purpose:** It extracts password hash information from a password-protected RAR file and converts it into a format that John the Ripper can understand.
+
+### Syntax
+
+```bash
+rar2john [rar file] > [output file]
+```
+
+### Example
+
+```bash
+rar2john rarfile.rar > rar_hash.txt
+```
+
+### Command Explanation
+
+| Part | Meaning |
+|---|---|
+| `rar2john` | Extracts hash information from a RAR file |
+| `rarfile.rar` | Input RAR archive |
+| `>` | Redirects command output into a file |
+| `rar_hash.txt` | Output file containing hash information |
+
+The THM example also uses this path:
+
+```bash
+/opt/john/rar2john rarfile.rar > rar_hash.txt
+```
+
+Depending on the Kali installation, `rar2john` may also be available directly as a command.
+
+## 4. Cracking RAR Password Using John
+
+After extracting the hash information, we give the output file to John the Ripper.
+
+### Command
+
+```bash
+john --wordlist=/usr/share/wordlists/rockyou.txt rar_hash.txt
+```
+
+### Command Explanation
+
+| Part | Meaning |
+|---|---|
+| `john` | Starts John the Ripper |
+| `--wordlist` | Specifies the password wordlist |
+| `/usr/share/wordlists/rockyou.txt` | Path of the RockYou wordlist |
+| `rar_hash.txt` | Extracted RAR hash information |
+
+John tests possible passwords from the wordlist against the RAR hash.
+
+If the correct password is present in the wordlist, John can recover it.
+
+## 5. Practical Workflow
+
+### Step 1: Navigate to the Task Directory
+
+Go to the directory containing your RAR file.
+
+```bash
+cd ~/Downloads/John-the-Ripper-The-Basics/Task10
+```
+
+*Note: Replace the directory name if your RAR task uses a different folder.*
+
+### Step 2: Check Available Files
+
+```bash
+ls
+```
+
+This displays the files and folders in the current directory.
+
+### Step 3: Extract Hash Information Using Rar2John
+
+```bash
+rar2john secure.rar > rar_hash.txt
+```
+
+**What happens?**
+
+- `secure.rar` is processed by rar2john.
+- Password hash information is extracted.
+- The output is saved in `rar_hash.txt`.
+
+At this stage, the password is not cracked. Only hash information is extracted.
+
+### Step 4: Crack the RAR Password
+
+```bash
+john --wordlist=/usr/share/wordlists/rockyou.txt rar_hash.txt
+```
+
+John tests password candidates from RockYou.
+
+If the password is found, John displays the recovered password.
+
+### Step 5: Display the Recovered Password
+
+```bash
+john --show rar_hash.txt
+```
+
+This displays previously recovered passwords saved by John.
+
+## 6. How to Check the Contents of a RAR File
+
+After recovering the password, we can access the files inside the RAR archive.
+
+### Method 1: List Files Inside the RAR Archive
+
+```bash
+unrar l secure.rar
+```
+
+This displays the names of files and folders inside the RAR archive.
+
+### Method 2: Extract the RAR Archive
+
+```bash
+unrar x secure.rar
+```
+
+- `unrar` → RAR archive utility.
+- `x` → Extracts files while preserving their directory structure.
+- `secure.rar` → Input RAR archive.
+
+If prompted, enter the recovered password.
+
+### Step 7: Find the Flag File
+
+```bash
+find . -name "flag.txt"
+```
+
+This searches for a file named `flag.txt` in the current directory and its subdirectories.
+
+### Step 8: Read the Flag
+
+If the file is directly inside the current directory:
+
+```bash
+cat flag.txt
+```
+
+If it is inside a folder:
+
+```bash
+cat foldername/flag.txt
+```
+
+The output displayed by `cat` is the flag content to submit to TryHackMe.
+
+## 7. Complete Practical Workflow
+
+```text
+Password-Protected RAR File
+            |
+            v
+         rar2john
+            |
+            v
+       rar_hash.txt
+            |
+            v
+     John the Ripper
+            |
+            v
+      RockYou Wordlist
+            |
+            v
+     Password Recovered
+            |
+            v
+       Extract RAR File
+            |
+            v
+        Find flag.txt
+            |
+            v
+        Read Flag
+```
+<img width="633" height="511" alt="image" src="https://github.com/user-attachments/assets/701d861c-d7f3-4b02-8086-dc066d4d324c" />
+<img width="606" height="237" alt="image" src="https://github.com/user-attachments/assets/5ec553c7-755e-40a2-9a59-096c11ef7279" />
+
+
+## 8. ZIP vs RAR Password Cracking
+
+| ZIP Cracking | RAR Cracking |
+|---|---|
+| `zip2john` | `rar2john` |
+| `secure.zip` | `secure.rar` |
+| `zip-hash.txt` | `rar_hash.txt` |
+| John the Ripper | John the Ripper |
+| `unzip` | `unrar` |
+
+The main difference is the extraction tool used for obtaining hash information.
